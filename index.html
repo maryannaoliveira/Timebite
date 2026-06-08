@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TimeBite — Liberação de Almoço</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0b0e14;--surf:#13171f;--card:#1a1f2b;--bdr:#252d3d;
+  --grn:#22d07a;--grn2:#0f4a2a;--grn3:#163b25;
+  --blu:#38b2f8;--blu2:#0c2d4a;
+  --org:#fb923c;--org2:#3d1a06;
+  --red:#f87171;--red2:#3d0a0a;
+  --txt:#e2ecf4;--muted:#4e6070;--muted2:#8aa0b0;
+  --r:10px;--r2:6px;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Plus Jakarta Sans',sans-serif;
+  --nav:48px;--botnav:0px;
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;overscroll-behavior:none;}
+
+/* ── NAV TOPO ── */
+.topnav{background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 16px;gap:4px;height:var(--nav);position:fixed;top:0;left:0;right:0;z-index:200;}
+.brand{font-family:var(--mono);font-weight:700;font-size:.95rem;color:var(--grn);margin-right:12px;letter-spacing:-.5px;white-space:nowrap;}
+.navbtn{padding:5px 12px;border-radius:5px;cursor:pointer;font-size:.8rem;font-weight:500;color:var(--muted2);border:none;background:transparent;font-family:var(--sans);transition:all .15s;white-space:nowrap;}
+.navbtn:hover,.navbtn.active{background:var(--card);color:var(--txt);}
+.spacer{flex:1;}
+#nav-clock{font-family:var(--mono);font-size:.85rem;color:var(--grn);white-space:nowrap;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 5px var(--grn);margin-left:8px;animation:dp 2s ease-in-out infinite;flex-shrink:0;}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── NAV INFERIOR (mobile) ── */
+.botnav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surf);border-top:1px solid var(--bdr);z-index:200;height:56px;}
+.botnav-inner{display:flex;height:100%;}
+.bnbtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:transparent;color:var(--muted2);cursor:pointer;font-family:var(--sans);font-size:.6rem;font-weight:500;padding:4px;transition:color .15s;}
+.bnbtn.active{color:var(--grn);}
+.bnbtn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── LAYOUT ── */
+.app{padding-top:var(--nav);padding-bottom:var(--botnav);min-height:100vh;}
+.page{display:none;padding:16px;}
+.page.active{display:block;}
+
+/* ── UTILITÁRIOS ── */
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;}
+.row{display:flex;align-items:center;gap:8px;}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.sec-title{font-family:var(--mono);font-size:.72rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;}
+.badge{font-size:.62rem;font-weight:700;font-family:var(--mono);padding:2px 8px;border-radius:99px;}
+.bg{background:var(--grn2);color:var(--grn);}
+.bo{background:var(--org2);color:var(--org);}
+.bb{background:var(--blu2);color:var(--blu);}
+.bm{background:var(--bdr);color:var(--muted2);}
+.btn{padding:7px 14px;border-radius:var(--r2);border:1px solid var(--bdr);background:transparent;color:var(--muted2);cursor:pointer;font-size:.78rem;font-family:var(--sans);transition:all .15s;display:inline-flex;align-items:center;gap:5px;}
+.btn:hover{border-color:var(--txt);color:var(--txt);}
+.btn-grn{background:var(--grn2);border-color:var(--grn);color:var(--grn);}
+.btn-blu{background:var(--blu2);border-color:var(--blu);color:var(--blu);}
+.btn-solid{background:var(--grn);border-color:var(--grn);color:#081a0e;font-weight:700;}
+.btn-solid:hover{opacity:.88;}
+.field{margin-bottom:10px;}
+.field label{font-size:.72rem;color:var(--muted2);display:block;margin-bottom:3px;}
+.field input,.field select{width:100%;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r2);color:var(--txt);font-family:var(--sans);font-size:.85rem;padding:8px 10px;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:var(--blu);}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:99px}
+
+/* ══════════ CONTROLE ══════════ */
+.top-strip{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:12px 16px;margin-bottom:12px;}
+.big-clock{font-family:var(--mono);font-size:1.8rem;font-weight:700;color:var(--grn);line-height:1;}
+.turno-lbl{font-size:.7rem;color:var(--muted2);margin-bottom:4px;}
+.prog-wrap{height:4px;background:var(--bdr);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--grn);border-radius:99px;transition:width 1s linear;}
+.prox-lbl{font-size:.7rem;color:var(--muted2);margin-top:4px;}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.scard{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:10px;text-align:center;}
+.snum{font-family:var(--mono);font-size:1.6rem;font-weight:700;}
+.slbl{font-size:.68rem;color:var(--muted2);margin-top:1px;}
+.ciclo-bar{background:var(--blu2);border:1px solid #1e4060;border-radius:var(--r2);padding:8px 12px;font-size:.76rem;color:var(--blu);margin-bottom:10px;}
+.trow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--r2);border:1px solid var(--bdr);background:var(--surf);transition:border-color .3s,background .3s;margin-bottom:5px;}
+.trow.liberada{border-color:var(--grn);background:var(--grn3);}
+.trow.confirmada{border-color:var(--grn);background:var(--grn3);opacity:.55;}
+.trow-num{font-family:var(--mono);font-size:.68rem;color:var(--muted);width:18px;text-align:center;flex-shrink:0;}
+.trow-nome{font-weight:600;flex:1;font-size:.9rem;}
+.trow-hora{font-family:var(--mono);font-size:.72rem;color:var(--blu);flex-shrink:0;}
+.liberar-btn{padding:5px 12px;border-radius:var(--r2);background:transparent;border:1px solid var(--bdr);color:var(--muted2);cursor:pointer;font-size:.72rem;font-family:var(--sans);transition:all .15s;flex-shrink:0;}
+.liberar-btn:hover{border-color:var(--grn);color:var(--grn);}
+.log-list{max-height:130px;overflow-y:auto;}
+.log-item{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px solid var(--bdr);font-size:.75rem;}
+.log-hr{font-family:var(--mono);font-size:.66rem;color:var(--muted);width:40px;flex-shrink:0;padding-top:1px;}
+
+/* ══════════ SALAS ══════════ */
+.salas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+.sala-card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;transition:all .3s;display:flex;flex-direction:column;gap:10px;}
+.sala-card.alerta{border-color:var(--grn);animation:salapulse 1.5s ease-in-out infinite;}
+@keyframes salapulse{0%,100%{box-shadow:0 0 0 2px rgba(34,208,122,.08)}50%{box-shadow:0 0 0 8px rgba(34,208,122,.18)}}
+.sala-card.confirmada{border-color:var(--grn);opacity:.6;}
+.sala-nome{font-family:var(--mono);font-weight:700;font-size:1.1rem;}
+.sala-card.alerta .sala-nome{color:var(--grn);}
+.sala-card.confirmada .sala-nome{color:var(--grn);}
+.sala-card:not(.alerta):not(.confirmada) .sala-nome{color:var(--muted2);}
+.alerta-banner{background:var(--grn);color:#081a0e;border-radius:var(--r2);padding:10px 12px;font-weight:700;font-size:.88rem;text-align:center;animation:blink .65s ease-in-out infinite alternate;}
+@keyframes blink{from{opacity:1}to{opacity:.82}}
+.conf-btn{width:100%;padding:10px;border-radius:var(--r2);background:var(--grn);color:#081a0e;font-weight:700;border:none;cursor:pointer;font-family:var(--sans);font-size:.84rem;transition:opacity .15s;}
+.conf-btn:hover{opacity:.88;}
+.sala-aguard{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.78rem;}
+
+/* ══════════ CONFIG ══════════ */
+.cfg-wrap{max-width:520px;}
+.cfg-card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:12px;}
+.cfg-card h3{font-family:var(--mono);font-size:.75rem;color:var(--muted2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px;}
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.check-label{display:flex;align-items:center;gap:8px;font-size:.82rem;cursor:pointer;}
+.check-label input[type=checkbox]{accent-color:var(--grn);width:auto;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:calc(var(--botnav) + 16px);right:16px;padding:10px 16px;border-radius:var(--r);font-size:.8rem;font-family:var(--sans);z-index:9999;display:none;max-width:280px;}
+#toast.ok{background:var(--grn2);border:1px solid var(--grn);color:var(--grn);}
+#toast.err{background:var(--red2);border:1px solid var(--red);color:var(--red);}
+#toast.info{background:var(--blu2);border:1px solid var(--blu);color:var(--blu);}
+
+/* ══ CONFIG DESKTOP GRID ══ */
+.cfg-desktop-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  align-items:start;
+}
+.cfg-card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;}
+.cfg-card h3{font-family:var(--mono);font-size:.75rem;color:var(--muted2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px;}
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.check-label{display:flex;align-items:center;gap:8px;font-size:.82rem;cursor:pointer;}
+.check-label input[type=checkbox]{accent-color:var(--grn);width:auto;}
+
+/* ══ RESPONSIVO ══ */
+@media(max-width:768px){
+  .topnav .navbtn{display:none;}
+  .botnav{display:block;}
+  :root{--botnav:56px;}
+  #toast{bottom:calc(56px + 14px);}
+  .top-strip{grid-template-columns:auto 1fr;}
+  .top-strip > div:last-child{display:none;}
+  .cfg-desktop-grid{grid-template-columns:1fr;}
+  .cfg-grid{grid-template-columns:1fr;}
+}
+@media(max-width:480px){
+  .page{padding:12px 10px;}
+  .big-clock{font-size:1.5rem;}
+  .summary{gap:6px;}
+  .snum{font-size:1.3rem;}
+  .salas-grid{grid-template-columns:1fr 1fr;}
+  .trow-hora{display:none;}
+}
+@media(max-width:340px){
+  .salas-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <span class="brand">🍽 TimeBite</span>
+  <button class="navbtn active" onclick="navTo('controle',this)">Controle</button>
+  <button class="navbtn" onclick="navTo('salas',this)">Salas</button>
+  <button class="navbtn" onclick="navTo('config',this)">Config</button>
+  <span class="spacer"></span>
+  <span id="nav-clock">--:--:--</span>
+  <span class="live-dot"></span>
+</nav>
+
+<div class="botnav">
+  <div class="botnav-inner">
+    <button class="bnbtn active" onclick="navTo('controle',this)" data-page="controle">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Controle
+    </button>
+    <button class="bnbtn" onclick="navTo('salas',this)" data-page="salas">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Salas
+    </button>
+    <button class="bnbtn" onclick="navTo('config',this)" data-page="config">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Config
+    </button>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- ══ CONTROLE ══ -->
+<div class="page active" id="pg-controle">
+  <div class="top-strip">
+    <div>
+      <div style="font-size:.66rem;color:var(--muted2);margin-bottom:2px;">HORÁRIO</div>
+      <div class="big-clock" id="big-clock">--:--</div>
+    </div>
+    <div>
+      <div class="turno-lbl" id="turno-lbl">Carregando...</div>
+      <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prox-lbl" id="prox-lbl"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:.66rem;color:var(--muted2);">CICLO</div>
+      <div style="font-family:var(--mono);font-size:1.3rem;font-weight:700;color:var(--blu);" id="ciclo-num">1</div>
+      <button class="btn" style="margin-top:3px;font-size:.66rem;padding:3px 9px;" onclick="resetDia()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="scard"><div class="snum" id="s-total" style="color:var(--blu)">0</div><div class="slbl">Turmas</div></div>
+    <div class="scard"><div class="snum" id="s-lib"   style="color:var(--grn)">0</div><div class="slbl">Liberadas</div></div>
+    <div class="scard"><div class="snum" id="s-conf"  style="color:var(--org)">0</div><div class="slbl">Confirmadas</div></div>
+  </div>
+
+  <div class="ciclo-bar" id="ciclo-bar">📅 Carregando...</div>
+
+  <div class="row-between" style="margin-bottom:8px;">
+    <span class="sec-title">Ordem de hoje</span>
+    <div class="row">
+      <button class="btn btn-blu" onclick="adicionarTurma()">+ Turma</button>
+      <button class="btn btn-grn" onclick="simLiberar()">▶ Liberar próxima</button>
+    </div>
+  </div>
+
+  <div id="turmas-list" style="margin-bottom:14px;"></div>
+
+  <div class="card">
+    <div class="row-between" style="margin-bottom:7px;">
+      <span class="sec-title">Log de eventos</span>
+      <button class="btn" style="font-size:.66rem;padding:3px 9px;" onclick="estadoData.log=[];salvar();renderLogUI();">Limpar</button>
+    </div>
+    <div class="log-list" id="log-list"></div>
+  </div>
+</div>
+
+<!-- ══ SALAS ══ -->
+<div class="page" id="pg-salas">
+  <div class="row-between" style="margin-bottom:12px;">
+    <span class="sec-title" id="salas-header">Salas</span>
+    <span style="font-size:.72rem;color:var(--muted2);">🟢 Liberada &nbsp; ✓ Confirmada</span>
+  </div>
+  <div class="salas-grid" id="salas-grid"></div>
+</div>
+
+<!-- ══ CONFIG ══ -->
+<div class="page" id="pg-config">
+
+  <!-- grade desktop: 3 colunas -->
+  <div class="cfg-desktop-grid">
+
+    <!-- coluna 1: escola + turno -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="cfg-card">
+        <h3>🏫 Escola</h3>
+        <div class="field"><label>Nome da escola</label><input type="text" id="cfg-escola"></div>
+        <div class="field"><label>Responsável / coordenador</label><input type="text" id="cfg-resp"></div>
+      </div>
+      <div class="cfg-card">
+        <h3>⏰ Turno do almoço</h3>
+        <div class="field"><label>Nome do turno</label><input type="text" id="cfg-tnome"></div>
+        <div class="cfg-grid">
+          <div class="field"><label>Início</label><input type="time" id="cfg-ini"></div>
+          <div class="field"><label>Fim</label><input type="time" id="cfg-fim"></div>
+        </div>
+        <div class="field"><label>Intervalo entre turmas (min)</label><input type="number" id="cfg-int" min="1" max="60"></div>
+        <div class="field"><label class="check-label"><input type="checkbox" id="cfg-auto"> Liberação automática por horário</label></div>
+      </div>
+    </div>
+
+    <!-- coluna 2: ciclo -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="cfg-card" style="flex:1;">
+        <h3>📅 Ciclo de rotação</h3>
+        <div class="field">
+          <label>Data de início do ciclo</label>
+          <input type="date" id="cfg-ciclo">
+        </div>
+        <div style="font-size:.72rem;color:var(--muted2);margin-top:4px;line-height:1.6;">
+          A ordem das turmas rotaciona 1 posição por dia automaticamente.<br><br>
+          Exemplo com 6 turmas:<br>
+          Dia 1 → 1°A primeiro<br>
+          Dia 2 → 1°B primeiro<br>
+          Dia 7 → volta ao início
+        </div>
+
+        <!-- prévia do ciclo -->
+        <div style="margin-top:14px;">
+          <div style="font-size:.72rem;color:var(--muted2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-family:var(--mono);">Ordem de hoje</div>
+          <div id="cfg-ciclo-preview" style="display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- coluna 3: turmas -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="cfg-card" style="flex:1;">
+        <h3>🏫 Turmas cadastradas</h3>
+        <div style="font-size:.72rem;color:var(--muted2);margin-bottom:10px;">Cada turma é uma sala no sistema.</div>
+        <div id="cfg-turmas-list" style="margin-bottom:10px;max-height:260px;overflow-y:auto;"></div>
+        <div class="row">
+          <input type="text" id="cfg-nova-turma" placeholder="Ex: 4°A"
+            style="flex:1;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r2);
+                   color:var(--txt);font-family:var(--sans);font-size:.82rem;padding:8px 10px;outline:none;"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();cfgAdicionarTurma();}">
+          <button class="btn btn-grn" onclick="cfgAdicionarTurma()">+ Adicionar</button>
+        </div>
+      </div>
+
+      <!-- ações -->
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-solid" style="justify-content:center;" onclick="cfgSalvar()">✓ Salvar configurações</button>
+        <button class="btn" style="color:var(--red);border-color:var(--red2);justify-content:center;" onclick="cfgLimparDados()">🗑 Limpar todos os dados</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  PERSISTÊNCIA
+// ═══════════════════════════════════════
+const LS_CFG    = 'tb_cfg';
+const LS_TURMAS = 'tb_turmas';
+const LS_ESTADO = 'tb_estado';
+
+const CFG_DEF = {
+  escola:'E.E. Prof. Antônio José', resp:'Coordenadora: Ana Beatriz',
+  turnoNome:'Almoço', ini:'11:40', fim:'13:00', intervalo:7, auto:true,
+  cicloInicio: new Date().toISOString().split('T')[0],
+};
+const TURMAS_DEF = ['1°A','1°B','2°A','2°B','3°A','3°B'];
+
+function carregar() {
+  try {
+    cfg        = JSON.parse(localStorage.getItem(LS_CFG))    || {...CFG_DEF};
+    turmasBase = JSON.parse(localStorage.getItem(LS_TURMAS)) || [...TURMAS_DEF];
+    estadoData = JSON.parse(localStorage.getItem(LS_ESTADO)) || {};
+  } catch(e) { cfg={...CFG_DEF}; turmasBase=[...TURMAS_DEF]; estadoData={}; }
+
+  if(!Array.isArray(estadoData.liberadas))   estadoData.liberadas=[];
+  if(!Array.isArray(estadoData.confirmadas)) estadoData.confirmadas=[];
+  if(!Array.isArray(estadoData.log))         estadoData.log=[];
+
+  // reset automático ao virar o dia
+  const hj = new Date().toISOString().split('T')[0];
+  if (estadoData.data !== hj) {
+    estadoData.liberadas=[]; estadoData.confirmadas=[]; estadoData.data=hj;
+  }
+}
+
+function salvar() {
+  try {
+    estadoData.data = new Date().toISOString().split('T')[0];
+    localStorage.setItem(LS_CFG,    JSON.stringify(cfg));
+    localStorage.setItem(LS_TURMAS, JSON.stringify(turmasBase));
+    localStorage.setItem(LS_ESTADO, JSON.stringify(estadoData));
+  } catch(e){}
+}
+
+let cfg, turmasBase, estadoData;
+carregar();
+
+// ═══════════════════════════════════════
+//  UTILITÁRIOS
+// ═══════════════════════════════════════
+function hoje(){ return new Date().toISOString().split('T')[0]; }
+
+function horarioPrevisto(i){
+  const [hh,mm]=cfg.ini.split(':').map(Number);
+  const t=hh*60+mm+i*cfg.intervalo;
+  return `${String(Math.floor(t/60)%24).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+}
+
+function turmasHoje(){
+  if(!turmasBase.length) return [];
+  const ini=new Date(cfg.cicloInicio+'T00:00:00');
+  const hj=new Date(hoje()+'T00:00:00');
+  const off=Math.max(0,Math.floor((hj-ini)/86400000))%turmasBase.length;
+  return [...turmasBase.slice(off),...turmasBase.slice(0,off)];
+}
+
+function cicloInfo(){
+  if(!turmasBase.length) return 1;
+  const ini=new Date(cfg.cicloInicio+'T00:00:00');
+  const hj=new Date(hoje()+'T00:00:00');
+  return Math.max(0,Math.floor((hj-ini)/86400000))%turmasBase.length+1;
+}
+
+// ═══════════════════════════════════════
+//  RELÓGIO
+// ═══════════════════════════════════════
+function tock(){
+  const n=new Date();
+  const hs=String(n.getHours()).padStart(2,'0');
+  const ms=String(n.getMinutes()).padStart(2,'0');
+  const ss=String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('nav-clock').textContent=`${hs}:${ms}:${ss}`;
+  document.getElementById('big-clock').textContent=`${hs}:${ms}`;
+  const [ih,im]=cfg.ini.split(':').map(Number);
+  const [fh,fm]=cfg.fim.split(':').map(Number);
+  const ini=ih*60+im, fim=fh*60+fm, cur=n.getHours()*60+n.getMinutes();
+  document.getElementById('prog-fill').style.width=Math.max(0,Math.min(100,(cur-ini)/(fim-ini)*100))+'%';
+  document.getElementById('turno-lbl').textContent=`${cfg.turnoNome} · ${cfg.ini} → ${cfg.fim}`;
+
+  // auto-liberação
+  if(cfg.auto){
+    const hoje_t=turmasHoje();
+    const horaAtual=`${hs}:${ms}`;
+    hoje_t.forEach((t,i)=>{
+      if(horaAtual>=horarioPrevisto(i) && !estadoData.liberadas.includes(t)){
+        liberarTurma(t,true);
+      }
+    });
+  }
+}
+setInterval(tock,1000); tock();
+
+// ═══════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════
+function navTo(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.navbtn,.bnbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  document.querySelectorAll(`[data-page="${id}"]`).forEach(b=>b.classList.add('active'));
+  if(btn.classList.contains('navbtn')) btn.classList.add('active');
+  if(id==='controle') renderControle();
+  if(id==='salas')    renderSalas();
+  if(id==='config')  {preencherCfg();renderCfgTurmas();}
+}
+
+// ═══════════════════════════════════════
+//  CONTROLE
+// ═══════════════════════════════════════
+function renderControle(){
+  const hoje_t=turmasHoje();
+  document.getElementById('s-total').textContent=hoje_t.length;
+  document.getElementById('s-lib').textContent=estadoData.liberadas.length;
+  document.getElementById('s-conf').textContent=estadoData.confirmadas.length;
+  document.getElementById('ciclo-num').textContent=cicloInfo();
+
+  document.getElementById('ciclo-bar').innerHTML= hoje_t.length
+    ? `📅 Dia ${cicloInfo()} do ciclo — <strong>${hoje_t[0]}</strong> é a primeira hoje`
+    : '⚠ Nenhuma turma cadastrada. Adicione em Config.';
+
+  const prox=hoje_t.find(t=>!estadoData.liberadas.includes(t));
+  document.getElementById('prox-lbl').textContent= prox
+    ? `▶ Próxima: ${prox} às ${horarioPrevisto(hoje_t.indexOf(prox))}`
+    : hoje_t.length ? '✓ Todas as turmas foram liberadas hoje' : '';
+
+  document.getElementById('turmas-list').innerHTML=hoje_t.map((t,i)=>{
+    const lib  = estadoData.liberadas.includes(t);
+    const conf = estadoData.confirmadas.includes(t);
+    const cls  = lib?(conf?'trow confirmada':'trow liberada'):'trow';
+    const badge= lib
+      ? (conf?`<span class="badge bg">saiu ✓</span>`:`<span class="badge bo">liberada</span>`)
+      : `<span class="badge bm">${horarioPrevisto(i)}</span>`;
+    const btnLib= !lib
+      ? `<button class="liberar-btn" onclick="liberarTurma('${t.replace(/'/g,"\\'")}')">▶ Liberar</button>`
+      : '';
+    return `<div class="${cls}">
+      <span class="trow-num">${i+1}</span>
+      <span class="trow-nome">${t}</span>
+      <span class="trow-hora">${horarioPrevisto(i)}</span>
+      ${badge}${btnLib}
+    </div>`;
+  }).join('');
+
+  renderLogUI();
+}
+
+function liberarTurma(t, auto=false){
+  if(estadoData.liberadas.includes(t)) return;
+  estadoData.liberadas.push(t);
+  addLog(`🔔 Turma <strong>${t}</strong> liberada${auto?' (automático)':''}`,'grn');
+  salvar(); renderControle();
+  if(document.getElementById('pg-salas').classList.contains('active')) renderSalas();
+}
+
+function simLiberar(){
+  const hoje_t=turmasHoje();
+  if(!hoje_t.length){showToast('Cadastre turmas em Config','err');return;}
+  const prox=hoje_t.find(t=>!estadoData.liberadas.includes(t));
+  if(prox){ liberarTurma(prox); }
+  else {
+    estadoData.liberadas=[]; estadoData.confirmadas=[];
+    salvar(); renderControle();
+    addLog('↺ Dia resetado — nova rodada','blu');
+  }
+}
+
+function resetDia(){
+  if(!confirm('Resetar todas as liberações de hoje?')) return;
+  estadoData.liberadas=[]; estadoData.confirmadas=[];
+  salvar(); renderControle();
+  if(document.getElementById('pg-salas').classList.contains('active')) renderSalas();
+  addLog('↺ Dia resetado','muted');
+}
+
+function adicionarTurma(){
+  const n=(prompt('Nome da nova turma (ex: 4°A):')||'').trim();
+  if(!n) return;
+  if(turmasBase.includes(n)){showToast('Turma já existe','err');return;}
+  turmasBase.push(n);
+  salvar(); renderControle();
+  showToast(`Turma ${n} adicionada!`);
+}
+
+// ═══════════════════════════════════════
+//  LOG
+// ═══════════════════════════════════════
+function addLog(msg,tipo='muted'){
+  const n=new Date();
+  const hr=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  estadoData.log.unshift({msg,hr,tipo});
+  if(estadoData.log.length>60) estadoData.log.pop();
+  salvar(); renderLogUI();
+}
+function renderLogUI(){
+  const cols={grn:'var(--grn)',org:'var(--org)',blu:'var(--blu)',red:'var(--red)',muted:'var(--muted2)'};
+  document.getElementById('log-list').innerHTML=estadoData.log.map(l=>
+    `<div class="log-item"><span class="log-hr">${l.hr}</span><span style="color:${cols[l.tipo]||cols.muted}">${l.msg}</span></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+//  SALAS
+//  3 estados: aguardando / liberada / confirmada
+// ═══════════════════════════════════════
+function renderSalas(){
+  const hoje_t=turmasHoje();
+  const total=hoje_t.length;
+  document.getElementById('salas-header').textContent=
+    `${total} sala${total!==1?'s':''} · ${estadoData.liberadas.length} liberada${estadoData.liberadas.length!==1?'s':''}`;
+
+  document.getElementById('salas-grid').innerHTML=hoje_t.map(sala=>{
+    const lib  = estadoData.liberadas.includes(sala);
+    const conf = estadoData.confirmadas.includes(sala);
+
+    if(!lib){
+      return `<div class="sala-card">
+        <div class="sala-nome">${sala}</div>
+        <div class="sala-aguard">
+          <span style="font-size:1.3rem;">🕐</span>
+          <span>Aguardando liberação</span>
+        </div>
+        <span class="badge bm" style="align-self:flex-start;">pendente</span>
+      </div>`;
+    }
+
+    if(conf){
+      return `<div class="sala-card confirmada">
+        <div class="sala-nome">${sala}</div>
+        <div style="font-size:.78rem;color:var(--grn);">✓ Saída confirmada</div>
+        <span class="badge bg" style="align-self:flex-start;">saiu ✓</span>
+      </div>`;
+    }
+
+    // liberada, aguardando confirmação
+    return `<div class="sala-card alerta">
+      <div class="sala-nome">${sala}</div>
+      <div class="alerta-banner">🍽 TURMA LIBERADA AGORA</div>
+      <button class="conf-btn" onclick="confirmarSaida('${sala.replace(/'/g,"\\'")}')">
+        ✓ Confirmar saída
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function confirmarSaida(sala){
+  if(!estadoData.confirmadas.includes(sala)) estadoData.confirmadas.push(sala);
+  addLog(`✅ <strong>${sala}</strong> confirmou saída`,'org');
+  salvar(); renderControle(); renderSalas();
+}
+
+// ═══════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════
+function preencherCfg(){
+  document.getElementById('cfg-escola').value =cfg.escola||'';
+  document.getElementById('cfg-resp').value   =cfg.resp||'';
+  document.getElementById('cfg-tnome').value  =cfg.turnoNome||'Almoço';
+  document.getElementById('cfg-ini').value    =cfg.ini||'11:40';
+  document.getElementById('cfg-fim').value    =cfg.fim||'13:00';
+  document.getElementById('cfg-int').value    =cfg.intervalo||7;
+  document.getElementById('cfg-auto').checked =cfg.auto!==false;
+  document.getElementById('cfg-ciclo').value  =cfg.cicloInicio||hoje();
+}
+
+function renderCfgTurmas(){
+  document.getElementById('cfg-turmas-list').innerHTML= turmasBase.length
+    ? turmasBase.map((t,i)=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr);">
+        <span style="font-family:var(--mono);font-size:.7rem;color:var(--muted2);width:18px;">${i+1}</span>
+        <span style="flex:1;font-size:.85rem;">${t}</span>
+        <button onclick="cfgRemoverTurma('${t.replace(/'/g,"\\'")}',this)" class="btn" style="font-size:.66rem;padding:2px 8px;color:var(--red);border-color:var(--red2);">✕</button>
+      </div>`).join('')
+    : `<div style="color:var(--muted2);font-size:.78rem;padding:8px 0;">Nenhuma turma cadastrada.</div>`;
+
+  // prévia do ciclo na coluna do meio
+  const prev = document.getElementById('cfg-ciclo-preview');
+  if(!prev) return;
+  const hoje_t = turmasHoje();
+  if(!hoje_t.length){ prev.innerHTML='<div style="color:var(--muted2);font-size:.76rem;">Sem turmas cadastradas.</div>'; return; }
+  prev.innerHTML = hoje_t.map((t,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:var(--r2);
+                background:${i===0?'var(--grn2)':'var(--surf)'};border:1px solid ${i===0?'var(--grn)':'var(--bdr)'};
+                font-size:.8rem;">
+      <span style="font-family:var(--mono);font-size:.68rem;color:var(--muted2);width:16px;">${i+1}</span>
+      <span style="flex:1;font-weight:${i===0?'700':'400'};color:${i===0?'var(--grn)':'var(--txt)'};">${t}</span>
+      <span style="font-family:var(--mono);font-size:.7rem;color:var(--blu);">${horarioPrevisto(i)}</span>
+    </div>`).join('');
+}
+
+function cfgAdicionarTurma(){
+  const n=document.getElementById('cfg-nova-turma').value.trim();
+  if(!n) return;
+  if(turmasBase.includes(n)){showToast('Turma já existe','err');return;}
+  turmasBase.push(n);
+  document.getElementById('cfg-nova-turma').value='';
+  salvar(); renderCfgTurmas(); showToast(`Turma ${n} adicionada!`);
+}
+
+function cfgRemoverTurma(t){
+  if(!confirm(`Remover turma ${t}?`)) return;
+  turmasBase=turmasBase.filter(x=>x!==t);
+  salvar(); renderCfgTurmas(); showToast(`Turma ${t} removida`);
+}
+
+function cfgSalvar(){
+  cfg.escola      =document.getElementById('cfg-escola').value;
+  cfg.resp        =document.getElementById('cfg-resp').value;
+  cfg.turnoNome   =document.getElementById('cfg-tnome').value;
+  cfg.ini         =document.getElementById('cfg-ini').value;
+  cfg.fim         =document.getElementById('cfg-fim').value;
+  cfg.intervalo   =parseInt(document.getElementById('cfg-int').value)||7;
+  cfg.auto        =document.getElementById('cfg-auto').checked;
+  cfg.cicloInicio =document.getElementById('cfg-ciclo').value;
+  salvar(); showToast('Configurações salvas!'); renderControle();
+}
+
+function cfgLimparDados(){
+  if(!confirm('Apagar todos os dados? Isso não pode ser desfeito.')) return;
+  [LS_CFG,LS_TURMAS,LS_ESTADO].forEach(k=>localStorage.removeItem(k));
+  showToast('Dados apagados. Recarregando...','info');
+  setTimeout(()=>location.reload(),1500);
+}
+
+// ═══════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════
+let _tt;
+function showToast(msg,tipo='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=tipo; el.style.display='block';
+  clearTimeout(_tt); _tt=setTimeout(()=>{el.style.display='none';},2800);
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+addLog('🟢 Sistema iniciado','grn');
+addLog(`🏫 ${cfg.escola}`,'muted');
+renderControle();
+setInterval(()=>{
+  if(document.getElementById('pg-controle').classList.contains('active')) renderControle();
+  if(document.getElementById('pg-salas').classList.contains('active'))    renderSalas();
+},15000);
+</script>
+</body>
+</html>
